@@ -36,12 +36,18 @@ function hyperlink(text: string, url: string): string {
 /** Like `getCapabilities().hyperlinks`, but also recognises Herdr: it renders
  * OSC 8 in its own grid (opens links on Ctrl+click) while hiding the outer
  * terminal from TERM/TERM_PROGRAM, so the upstream static probe reports
- * "unknown terminal" and conservatively returns false inside a Herdr pane. */
+ * "unknown terminal" and conservatively returns false inside a Herdr pane.
+ *
+ * omp loads installed plugins behind an environment sandbox that strips the
+ * HERDR_* variables while keeping TERM_PROGRAM, so that tag has to count too:
+ * without it the footer degrades to plain text exactly when the extension is
+ * loaded as an omp plugin (the `omp-session-prs` install), not via `-e`. */
 function hyperlinksEnabled(): boolean {
 	if (getCapabilities().hyperlinks) return true;
 	const env = process.env;
 	return (
 		env.HERDR_ENV === "1" ||
+		env.TERM_PROGRAM === "herdr" ||
 		Boolean(env.HERDR_PANE_ID || env.HERDR_TAB_ID || env.HERDR_WORKSPACE_ID)
 	);
 }
