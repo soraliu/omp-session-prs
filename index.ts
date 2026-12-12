@@ -6,11 +6,7 @@
  * numbers never reach the footer.
  */
 
-import type {
-	ExtensionAPI,
-	ExtensionContext,
-} from "@earendil-works/pi-coding-agent";
-import { getCapabilities } from "@earendil-works/pi-tui";
+import type { ExtensionAPI, ExtensionContext } from "@oh-my-pi/pi-coding-agent";
 
 import {
 	candidates,
@@ -27,30 +23,14 @@ import {
 	urlsFromEntries,
 } from "./core.ts";
 
-// NOTE: local OSC 8 helper, semantically identical to upstream `@earendil-works/pi-tui`'s
-// `hyperlink`; kept local because omp's pi-compat shim does not re-export it.
+// Local OSC 8 helper; omp's `@oh-my-pi/pi-tui` does not export the pi-tui
+// `hyperlink` helper.
 function hyperlink(text: string, url: string): string {
 	return `\x1b]8;;${url}\x1b\\${text}\x1b]8;;\x1b\\`;
 }
 
-/** Like `getCapabilities().hyperlinks`, but also recognises Herdr: it renders
- * OSC 8 in its own grid (opens links on Ctrl+click) while hiding the outer
- * terminal from TERM/TERM_PROGRAM, so the upstream static probe reports
- * "unknown terminal" and conservatively returns false inside a Herdr pane.
- *
- * omp loads installed plugins behind an environment sandbox that strips the
- * HERDR_* variables while keeping TERM_PROGRAM, so that tag has to count too:
- * without it the footer degrades to plain text exactly when the extension is
- * loaded as an omp plugin (the `omp-session-prs` install), not via `-e`. */
-function hyperlinksEnabled(): boolean {
-	if (getCapabilities().hyperlinks) return true;
-	const env = process.env;
-	return (
-		env.HERDR_ENV === "1" ||
-		env.TERM_PROGRAM === "herdr" ||
-		Boolean(env.HERDR_PANE_ID || env.HERDR_TAB_ID || env.HERDR_WORKSPACE_ID)
-	);
-}
+// shortcut: OSC 8 is emitted unconditionally; terminals without hyperlink
+// support render the link text (upgrade if a target terminal shows the escape)
 
 const GH_TIMEOUT_MS = 15_000;
 const STATE_TTL_MS = 60_000;
@@ -78,14 +58,10 @@ export default function (pi: ExtensionAPI) {
 	/** One PR line below the composer band (omp docks belowEditor widgets
 	 * under the editor, no leading spacer), grouped by state (● open, ✔
 	 * merged, ✕ closure). Rendered via a Text widget so ANSI survives: omp's
-	 * status band sanitises escape sequences, which would strip OSC 8 links.
-	 * Terminals without hyperlink support degrade to plain #N. */
+	 * status band sanitises escape sequences, which would strip OSC 8 links. */
 	const render = (ctx: ExtensionContext) => {
-		const hyperlinks = hyperlinksEnabled();
-		const text = format(
-			prs,
-			(t, url) => (hyperlinks ? hyperlink(t, url) : t),
-			(color, t) => ctx.ui.theme.fg(color, t),
+		const text = format(prs, hyperlink, (color, t) =>
+			ctx.ui.theme.fg(color, t),
 		);
 		ctx.ui.setWidget(
 			"omp-session-prs",
@@ -214,16 +190,9 @@ export default function (pi: ExtensionAPI) {
 		await bootstrap(ctx);
 	});
 
-	// omp-only lifecycle event. Upstream pi 0.84 lacks it, and its `on` is a
-	// permissive map registration that never throws on unknown names, so the
-	// subscription is a no-op there (upstream CLI paths bind the session file
-	// before session_start runs) — but tsc only modelling real overloads
-	// forces the call through a widened view of the same method.
-	const onSessionSwitch = pi.on as unknown as (
-		event: "session_switch",
-		handler: (event: unknown, ctx: ExtensionContext) => void,
-	) => void;
-	onSessionSwitch("session_switch", async (_e, ctx) => {
+	// omp-only lifecycle event: interactive picker / continue resumes load the
+	// target session only after session_start fired on the still-empty draft.
+	pi.on("session_switch", async (_e, ctx) => {
 		await bootstrap(ctx);
 	});
 

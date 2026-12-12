@@ -1,9 +1,9 @@
 /**
- * Runs pi with this checkout loaded through `--extension`, and moves an installed
+ * Runs omp with this checkout loaded through `--extension`, and moves an installed
  * copy of the same package aside for the run so it is not loaded twice.
  *
- * ~/.pi/agent/settings.json is never touched: it is often a symlink into a dotfiles
- * repo, so editing it turns a dev run into a tracked-config change.
+ * ~/.omp/plugins is never edited: the installed copy is only moved aside for
+ * the run and renamed back in the finally block.
  */
 
 import { spawnSync } from "node:child_process";
@@ -25,14 +25,7 @@ const pkg = JSON.parse(readFileSync(join(root, "package.json"), "utf8")) as {
 const entry = pkg.pi?.extensions?.[0];
 if (!entry) throw new Error("package.json has no pi.extensions entry");
 
-const installed = join(
-	homedir(),
-	".pi",
-	"agent",
-	"npm",
-	"node_modules",
-	pkg.name,
-);
+const installed = join(homedir(), ".omp", "plugins", "node_modules", pkg.name);
 const stashed = `${installed}.dev-stash`;
 
 if (existsSync(stashed)) {
@@ -50,7 +43,7 @@ process.on("SIGTERM", restore);
 
 try {
 	const { status } = spawnSync(
-		"pi",
+		"omp",
 		["--extension", resolve(root, entry), ...process.argv.slice(2)],
 		{ stdio: "inherit" },
 	);

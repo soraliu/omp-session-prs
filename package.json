@@ -1,7 +1,7 @@
 {
   "name": "omp-session-prs",
   "version": "1.1.2",
-  "description": "Pi/omp extension that shows the GitHub PRs of the current session in the footer, grouped by state, with /prs to open one in the browser.",
+  "description": "OMP extension that shows the GitHub PRs of the current session in the footer, grouped by state, with /prs to open one in the browser.",
   "keywords": [
     "pi-package",
     "pi",
@@ -30,14 +30,15 @@
     "fix": "biome check --write"
   },
   "peerDependencies": {
-    "@earendil-works/pi-coding-agent": "*",
-    "@earendil-works/pi-tui": "*"
+    "@oh-my-pi/pi-coding-agent": "*",
+    "@oh-my-pi/pi-tui": "*"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.4.10",
-    "@earendil-works/pi-coding-agent": "^0.84.0",
-    "@earendil-works/pi-tui": "^0.84.0",
-    "typescript": "^5.9.0"
+    "typescript": "^5.9.0",
+    "@oh-my-pi/pi-coding-agent": "19.4.9",
+    "@oh-my-pi/pi-tui": "19.4.9",
+    "@types/node": "^24.0.0"
   },
   "pi": {
     "extensions": [
